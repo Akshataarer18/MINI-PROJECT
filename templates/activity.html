@@ -1,0 +1,75 @@
+{# DOCUMENT ACTIVITY PAGE: Displays the activity history for the selected document. #}
+
+{# Inherit the common layout, navigation and styling from base.html. #}
+{% extends "base.html" %}
+
+{# Set the browser tab title for this page. #}
+{% block title %}Document Activity · SyncGuard{% endblock %}
+
+{# Main content of the document activity page. #}
+{% block content %}
+
+<!-- PAGE HEADING: Shows the document name and navigation back to the editor. -->
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">DOCUMENT HISTORY</p>
+        <h1>Activity: {{ doc.title }}</h1>
+        <p class="muted">A record of document creation, edits and sharing actions.</p>
+    </div>
+
+    <!-- Back button: Opens the selected document. -->
+    <a class="secondary" href="{{ url_for('open_document',document_id=doc.id) }}">
+        Back to document
+    </a>
+</div>
+
+<!-- ACTIVITY PANEL: Displays the recorded activities for this document. -->
+<section class="panel">
+
+    {# Check whether any activity events are available. #}
+    {% if events %}
+
+    <!-- TABLE: Displays activity information in rows and columns. -->
+    <div class="table-wrap">
+        <table>
+
+            <!-- TABLE HEADINGS: Names of the activity information columns. -->
+            <thead>
+                <tr>
+                    <th>Action</th>
+                    <th>By</th>
+                    <th>Details</th>
+                    <th>Date and time (UTC)</th>
+                </tr>
+            </thead>
+
+            <!-- TABLE BODY: Loops through and displays each activity event. -->
+            <tbody>
+                {% for e in events %}
+                <tr>
+                    <!-- Activity performed, such as creation, editing or sharing. -->
+                    <td>{{ e.action }}</td>
+
+                    <!-- Name of the user who performed the action. -->
+                    <td>{{ e.name or 'Former user' }}</td>
+
+                    <!-- Additional information about the activity. -->
+                    <td>{{ e.details }}</td>
+
+                    <!-- Date and time when the activity was recorded. -->
+                    <td>{{ e.created_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+    {# Display this message when no activity events are available. #}
+    {% else %}
+    <p class="muted">No activity has been recorded yet.</p>
+    {% endif %}
+
+</section>
+
+{% endblock %}

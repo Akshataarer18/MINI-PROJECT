@@ -1,0 +1,94 @@
+{# SEARCH SESSION PAGE:
+   Searches for a session ID belonging to the current account
+   and displays its details.
+#}
+
+{# Use the shared layout from base.html. #}
+{% extends "base.html" %}
+
+{# Set the browser tab title. #}
+{% block title %}Search Session · SyncGuard{% endblock %}
+
+{# MAIN PAGE CONTENT: Displays the session search page. #}
+{% block content %}
+
+<!-- PAGE HEADING: Introduces the session search feature. -->
+<div class="page-heading">
+    <div>
+
+        <!-- SECTION LABEL: Identifies the account security section. -->
+        <p class="eyebrow">ACCOUNT SECURITY</p>
+
+        <!-- PAGE TITLE. -->
+        <h1>Search Session ID</h1>
+
+        <!-- DESCRIPTION: Explains which sessions can be searched. -->
+        <p class="muted">Search only checks sessions that belong to your account.</p>
+
+    </div>
+</div>
+
+
+<!-- SEARCH PANEL: Contains the session ID search form and results. -->
+<section class="panel narrow">
+
+    <!-- SEARCH FORM: Uses GET to submit the session ID as a query parameter. -->
+    <form method="get" class="search-row">
+
+        <!-- SESSION ID INPUT: Accepts the ID entered by the user.
+             Displays the previously searched ID when available.
+        -->
+        <input name="session_id" value="{{ searched_id }}" placeholder="Paste session ID" required>
+
+        <!-- SEARCH BUTTON: Submits the session ID search. -->
+        <button class="primary">Search</button>
+
+    </form>
+
+
+    {# Display the result card only when a matching session is found. #}
+    {% if result %}
+
+    <!-- RESULT CARD: Displays the details of the searched session. -->
+    <div class="result-card">
+
+        <!-- RESULT HEADING: Confirms that a session was found. -->
+        <h2>Session found</h2>
+
+        <!-- SESSION STATUS: Displays whether the session is active or expired. -->
+        <p>
+            <strong>Status:</strong> {{ result.status }}
+        </p>
+
+        <!-- SESSION ID: Displays the unique session identifier. -->
+        <p>
+            <strong>Session ID:</strong> <code>{{ result.session_id }}</code>
+        </p>
+
+        <!-- USER DETAILS: Displays the name and email associated with the session. -->
+        <p>
+            <strong>User:</strong> {{ result.name }} ({{ result.email }})
+        </p>
+
+        <!-- CREATION TIME: Displays when the session was created. -->
+        <p>
+            <strong>Created:</strong> {{ result.created_at }}
+        </p>
+
+        <!-- LAST ACTIVE TIME: Displays the last recorded session activity. -->
+        <p>
+            <strong>Last active:</strong> {{ result.last_seen }}
+        </p>
+
+        <!-- EXPIRY TIME: Displays when the session expires. -->
+        <p>
+            <strong>Expires:</strong> {{ result.expires_at }}
+        </p>
+
+    </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

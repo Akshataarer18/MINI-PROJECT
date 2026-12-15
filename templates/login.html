@@ -1,0 +1,57 @@
+{# LOGIN PAGE:
+   Email/password form.
+   Field name attributes must match the names read by the login route in app.py.
+#}
+
+{# Use the shared layout from base.html. #}
+{% extends "base.html" %}
+
+{# Set the browser tab title. #}
+{% block title %}Login · SyncGuard{% endblock %}
+
+{# MAIN PAGE CONTENT: Displays the login form. #}
+{% block content %}
+
+<!-- LOGIN CARD: Contains the welcome message and login form. -->
+<section class="auth-card">
+
+    <!-- SECTION LABEL: Welcome message for returning users. -->
+    <p class="eyebrow">WELCOME BACK</p>
+
+    <!-- PAGE HEADING: Login page title. -->
+    <h1>Login to SyncGuard</h1>
+
+    <!-- DESCRIPTION: Explains the purpose of logging in. -->
+    <p class="muted">Sign in to access your collaborative documents.</p>
+
+    <!-- LOGIN FORM: Sends the user's email and password to the Flask login route. -->
+    <form method="post">
+
+        <!-- CSRF TOKEN: Helps protect the form against cross-site request forgery. -->
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+        <!-- EMAIL FIELD LABEL. -->
+        <label>Email</label>
+
+        <!-- EMAIL INPUT: Accepts the user's registered email address. -->
+        <input type="email" name="email" required placeholder="you@example.com">
+
+        <!-- PASSWORD FIELD LABEL. -->
+        <label>Password</label>
+
+        <!-- PASSWORD INPUT: Accepts the user's account password. -->
+        <input type="password" name="password" required>
+
+        <!-- LOGIN BUTTON: Submits the login form for authentication. -->
+        <button class="primary full">Login</button>
+
+    </form>
+
+    <!-- REGISTRATION LINK: Redirects new users to the account creation page. -->
+    <p class="muted center">
+        New here? <a href="{{ url_for('register') }}">Create an account</a>
+    </p>
+
+</section>
+
+{% endblock %}

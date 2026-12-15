@@ -1,0 +1,172 @@
+{# HOME PAGE:
+   Workspace dashboard.
+   Edit the welcome text, quick-link cards, recent-document table
+   and current-session summary.
+#}
+
+{# Use the common layout from base.html. #}
+{% extends "base.html" %}
+
+{# Set the browser tab title. #}
+{% block title %}Home · SyncGuard{% endblock %}
+
+{# MAIN PAGE CONTENT: Displays the workspace dashboard. #}
+{% block content %}
+
+<!-- PAGE HEADING: Welcome message and create-document button. -->
+<div class="page-heading">
+
+    <div>
+        <!-- SECTION LABEL: Identifies the workspace dashboard. -->
+        <p class="eyebrow"></p>
+
+        <!-- WELCOME MESSAGE: Displays the logged-in user's name. -->
+        <h1>Hello, {{ user.name }}</h1>
+
+        <!-- DESCRIPTION: Brief introduction to the workspace. -->
+        <p class="muted">Create documents and collaborate with your team.</p>
+    </div>
+
+    <!-- CREATE BUTTON: Opens the page for creating a new document. -->
+    <a class="primary" href="{{ url_for('create_document') }}">＋ Create document</a>
+
+</div>
+
+
+<!-- QUICK-LINK CARDS: Provide shortcuts to the main project features. -->
+<div class="grid three">
+
+    <!-- CREATE DOCUMENT CARD: Opens the document creation page. -->
+    <a class="feature" href="{{ url_for('create_document') }}">
+        <span>＋</span>
+        <h3>Create Document</h3>
+        
+    </a>
+
+    <!-- MY DOCUMENTS CARD: Opens the user's accessible documents. -->
+    <a class="feature" href="{{ url_for('documents') }}">
+        <span>▤</span>
+        <h3>My Documents</h3>
+       
+    </a>
+
+    <!-- SESSION MANAGEMENT CARD: Opens the session management page. -->
+    <a class="feature" href="{{ url_for('sessions_page') }}">
+        <span>◷</span>
+        <h3>Session Management</h3>
+       
+
+</div>
+
+
+<!-- RECENT DOCUMENTS SECTION: Displays the user's recently opened documents. -->
+<section class="panel">
+
+    <!-- SECTION HEADING: Includes a link to view all documents. -->
+    <div class="section-heading">
+        <h2>Recently opened documents</h2>
+
+        <!-- VIEW ALL: Opens the complete document list. -->
+        <a href="{{ url_for('documents') }}">View all</a>
+    </div>
+
+    {# Check whether any documents are available. #}
+    {% if docs %}
+
+    <!-- DOCUMENT TABLE: Displays the available document information. -->
+    <div class="table-wrap">
+
+        <table>
+
+            <!-- TABLE HEADER: Defines the document information columns. -->
+            <thead>
+                <tr>
+                    <th>Document</th>
+                    <th>Role</th>
+                    <th>Created</th>
+                    <th style="text-align: left;">ACTIONS</th>
+                </tr>
+            </thead>
+
+            <!-- TABLE BODY: Loops through the documents. -->
+            <tbody>
+
+                {% for d in docs %}
+                <tr>
+
+                    <!-- DOCUMENT NAME: Displays the document title. -->
+                    <td>
+                        <strong>{{ d.title }}</strong>
+                    </td>
+
+                    <!-- USER ROLE: Displays the user's access role. -->
+                    <td>
+                        <span class="role">{{ d.role }}</span>
+                    </td>
+
+                    <!-- CREATION DATE: Displays formatted date in Indian Standard Time. -->
+                    <td>{{ d.created_display }}</td>
+
+                    <!-- OPEN ACTION: Opens the selected document using its ID. -->
+             <td style="white-space: nowrap;">
+    <div style="display: flex; align-items: center; justify-content: flex-start; gap: 16px;">
+
+        <a href="{{ url_for('open_document', document_id=d.id) }}">
+            Open →
+        </a>
+
+        {% if d.role == "Owner" %}
+        <form method="POST"
+              action="{{ url_for('delete_document', document_id=d.id) }}"
+              onsubmit="return confirm('Are you sure you want to permanently delete this document?');"
+              style="margin: 0;">
+
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button type="submit">Delete</button>
+        </form>
+        {% endif %}
+
+    </div>
+</td>
+
+                </tr>
+                {% endfor %}
+
+            </tbody>
+        </table>
+
+    </div>
+
+    {# Display a message when the user has not created or received any documents. #}
+    {% else %}
+
+    <p class="muted">No documents yet. Create your first document.</p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- CURRENT SESSION SUMMARY: Displays the user's active session information. -->
+<section class="panel session-summary">
+
+    <!-- SESSION HEADING. -->
+    <h2>Your current session</h2>
+
+    <!-- SESSION STATUS: Shows that the current session is active and its idle timeout. -->
+    <p>
+        <span class="status-pill">Active</span>
+        Idle timeout: {{ timeout }} minutes
+    </p>
+
+    <!-- SESSION ID: Displays the current user's session identifier. -->
+    <p class="muted">
+        Session ID: <code>{{ user.session_id }}</code>
+    </p>
+
+    <!-- SESSION DETAILS: Opens the complete session management page. -->
+    <a href="{{ url_for('sessions_page') }}">View session details →</a>
+
+</section>
+
+{% endblock %}

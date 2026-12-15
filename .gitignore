@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
+instance/
+*.db
+debug.log
+app_backup.py
+app_broken.py

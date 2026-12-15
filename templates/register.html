@@ -1,0 +1,67 @@
+{# REGISTRATION PAGE:
+   New-account form.
+   Password minlength is a browser-side input rule;
+   server-side validation is in app.py.
+#}
+
+{# Use the shared layout from base.html. #}
+{% extends "base.html" %}
+
+{# Set the browser tab title. #}
+{% block title %}Register · SyncGuard{% endblock %}
+
+{# MAIN PAGE CONTENT: Displays the account registration form. #}
+{% block content %}
+
+<!-- REGISTRATION CARD: Contains the account creation form. -->
+<section class="auth-card">
+
+    <!-- SECTION LABEL: Welcomes new users to SyncGuard. -->
+    <p class="eyebrow">GET STARTED</p>
+
+    <!-- PAGE HEADING: Registration page title. -->
+    <h1>Create your account</h1>
+
+    <!-- REGISTRATION FORM: Collects the information required to create an account. -->
+    <form method="post">
+
+        <!-- CSRF TOKEN: Helps protect the registration form against CSRF attacks. -->
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+        <!-- FULL NAME FIELD LABEL. -->
+        <label>Full name</label>
+
+        <!-- FULL NAME INPUT: Collects the user's name. -->
+        <input name="name" required>
+
+        <!-- EMAIL FIELD LABEL. -->
+        <label>Email</label>
+
+        <!-- EMAIL INPUT: Collects the user's email address. -->
+        <input type="email" name="email" required>
+
+        <!-- PASSWORD FIELD LABEL. -->
+        <label>Password</label>
+
+        <!-- PASSWORD INPUT:
+             Collects the account password.
+             minlength="8" requires at least 8 characters in the browser.
+        -->
+        <input type="password" name="password" minlength="8" required>
+
+        <!-- PASSWORD GUIDANCE: Explains the minimum password length. -->
+        <small class="muted">Use at least 8 characters.</small>
+
+        <!-- REGISTER BUTTON: Submits the form to create the new account. -->
+        <button class="primary full">Register</button>
+
+    </form>
+
+    <!-- LOGIN LINK: Redirects users who already have an account to Login. -->
+    <p class="muted center">
+        Already registered? <a href="{{ url_for('login') }}">Login</a>
+    </p>
+
+</section>
+
+{% endblock %}

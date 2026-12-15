@@ -1,0 +1,141 @@
+{# BASE LAYOUT:
+   Shared header/navigation, flash messages, page content block,
+   footer and temporary-notice script.
+   Other pages extend this file.
+#}
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <!-- BASIC PAGE SETTINGS: Defines character encoding and responsive layout. -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+
+    <!-- PAGE TITLE: Individual pages can override the default title. -->
+    <title>{% block title %}SyncGuard{% endblock %}</title>
+
+    <!-- MAIN CSS FILE: Loads the common styling from static/style.css. -->
+    <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+
+    <!-- EXTRA HEAD CONTENT: Allows individual pages to add their own head elements. -->
+    {% block head %}{% endblock %}
+</head>
+
+<body>
+
+    {# SHARED NAVIGATION: Links are shown only when a user session exists. #}
+
+    <!-- HEADER: Contains the SyncGuard logo and navigation links. -->
+    <header class="topbar">
+
+        <!-- BRAND LOGO: Redirects logged-in users to Home and others to Login. -->
+        <a class="brand" href="{{ url_for('home') if session.get('sid') else url_for('login') }}">
+            Sync<span>Guard</span>
+        </a>
+
+        {# Display navigation links only when a session ID exists. #}
+        {% if session.get('sid') %}
+
+        <!-- NAVIGATION MENU: Main pages available to logged-in users. -->
+        <nav>
+
+            <!-- HOME: Opens the main dashboard. -->
+            <a href="{{ url_for('home') }}">Home</a>
+
+            <!-- CREATE: Opens the page for creating a new document. -->
+            <a href="{{ url_for('create_document') }}">Create</a>
+
+            <!-- MY DOCUMENTS: Displays documents belonging to the user. -->
+            <a href="{{ url_for('documents') }}">My Documents</a>
+
+            <!-- SESSIONS: Opens the session management page. -->
+            <a href="{{ url_for('sessions_page') }}">Sessions</a>
+
+            <!-- SEARCH SESSION: Allows users to search for a session. -->
+            <a href="{{ url_for('search_session') }}">Search Session</a>
+
+            <!-- SESSION ID: Displays the currently active session ID. -->
+            <span class="session-chip" title="Your current session ID">
+                Session #{{ session.get('sid') }}
+            </span>
+
+            <!-- LOGOUT FORM: Sends a POST request to log out securely. -->
+            <form method="post" action="{{ url_for('logout') }}" class="inline">
+
+                <!-- CSRF TOKEN: Helps protect the logout form against CSRF attacks. -->
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+                <!-- LOGOUT BUTTON: Ends the current user session. -->
+                <button class="nav-logout">Logout</button>
+            </form>
+
+        </nav>
+        {% endif %}
+
+    </header>
+
+    {# FLASH MESSAGES: Flask messages appear above the current page content. #}
+
+    <!-- MAIN CONTAINER: Holds notifications and the content of each page. -->
+    <main class="container">
+
+        <!-- FLASH MESSAGE SECTION: Displays success, error or other notifications. -->
+        {% with messages=get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+            <section class="messages">
+
+                <!-- LOOP: Displays every flashed message with its category. -->
+                {% for category,message in messages %}
+
+                <!-- MESSAGE: CSS class changes according to the message category. -->
+                <div class="flash {{ category }}" role="status">
+                    {{ message }}
+                </div>
+
+                {% endfor %}
+            </section>
+            {% endif %}
+
+        {% endwith %}
+
+        {# PAGE CONTENT: Individual templates insert their content here. #}
+        {% block content %}{% endblock %}
+
+    </main>
+
+    <!-- FOOTER: Displays the project name and its purpose. -->
+    <footer>
+        SyncGuard · Concurrency and Session Management
+    </footer>
+
+    {# PAGE SCRIPTS: Individual pages can add their own JavaScript here. #}
+    {% block scripts %}{% endblock %}
+
+    {# AUTO-DISMISS: Controls how long flash notices remain visible. #}
+
+    <!-- JAVASCRIPT: Automatically hides temporary notification messages. -->
+    <script>
+
+        // Select all flash messages displayed on the current page.
+        // Edit the delay below if you want notices to remain visible longer.
+        document.querySelectorAll('.flash').forEach((notice) => {
+
+            // Wait 3800 milliseconds (3.8 seconds) before hiding the message.
+            window.setTimeout(() => {
+
+                // Add the CSS class that starts the hide animation.
+                notice.classList.add('flash-hide');
+
+                // Remove the message from the page after 450 milliseconds.
+                window.setTimeout(() => notice.remove(), 450);
+
+            }, 3800);
+
+        });
+
+    </script>
+
+</body>
+</html>

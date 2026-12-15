@@ -1,0 +1,69 @@
+{# CREATE DOCUMENT PAGE: Collects a title and selected template. The template cards are generated from the templates dictionary passed by app.py. The small script updates the selected-card appearance. #}
+{% extends "base.html" %}
+{% block title %}Create Document · SyncGuard{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">DOCUMENT WORKSPACE</p>
+    <h1>Create a document</h1>
+    <p class="muted"></p>
+  </div>
+</div>
+<section class="panel create-document-panel">
+  {# FORM: Sends document title and selected template key to the create_document route. #}
+  <form method="post" id="create-document-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label for="document-title">Document title</label>
+    <input id="document-title" name="title" maxlength="150" required placeholder="Example: Sync Guard Project Report">
+
+    <div class="template-heading-row">
+      <div><h2>Choose a template</h2><p class="muted">Select a design. You can customize its content after creating the document.</p></div>
+      <span class="template-selection" id="template-selection">Blank document selected</span>
+    </div>
+
+    {# TEMPLATE CARDS: Each radio option is built from the templates dictionary supplied by app.py. #}
+    <div class="template-grid" role="radiogroup" aria-label="Document templates">
+      {% for key, item in templates.items() %}
+      <label class="template-card {% if key == 'blank' %}selected{% endif %}" data-template-card="{{ key }}">
+        <input type="radio" name="template_key" value="{{ key }}" {% if key == 'blank' %}checked{% endif %}>
+        <span class="template-preview preview-{{ key }}" aria-hidden="true">
+          <span class="preview-paper">
+            <span class="preview-title"></span>
+            <span class="preview-line long"></span><span class="preview-line medium"></span>
+            <span class="preview-section"></span><span class="preview-line"></span><span class="preview-line short"></span>
+            <span class="preview-section second"></span><span class="preview-line medium"></span><span class="preview-line"></span>
+          </span>
+        </span>
+        <span class="template-card-copy">
+          <span class="template-card-top"><strong>{{ item.name }}</strong><span class="template-category">{{ item.category }}</span></span>
+          <span class="template-description">{{ item.description }}</span>
+          <span class="template-sections"><strong>Sections:</strong> {{ item.sections|join(' · ') }}</span>
+        </span>
+        <span class="template-check" aria-hidden="true">✓</span>
+      </label>
+      {% endfor %}
+    </div>
+
+    <div class="template-note"><strong>Editable after creation:</strong> Add, rename, reorder or remove any heading, paragraph, list or table in the document editor.</div>
+    <button class="primary create-document-button" type="submit">Create document and open editor</button>
+  </form>
+</section>
+{% endblock %}
+{# SELECTION SCRIPT: Updates the selected border and the label above the cards. #}
+{% block scripts %}
+<script>
+(() => {
+  const cards = [...document.querySelectorAll('[data-template-card]')];
+  const selectedText = document.getElementById('template-selection');
+  function updateSelection() {
+    cards.forEach(card => {
+      const radio = card.querySelector('input[type="radio"]');
+      card.classList.toggle('selected', radio.checked);
+      if (radio.checked) selectedText.textContent = card.querySelector('.template-card-top strong').textContent + ' selected';
+    });
+  }
+  cards.forEach(card => card.addEventListener('change', updateSelection));
+  updateSelection();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,121 @@
+{# MY DOCUMENTS PAGE:
+   Lists documents the signed-in user owns or can access.
+   The loop displays title, role and creation time.
+#}
+
+{# Use the shared layout, navigation and footer from base.html. #}
+{% extends "base.html" %}
+
+{# Set the browser tab title. #}
+{% block title %}My Documents · SyncGuard{% endblock %}
+
+{# MAIN PAGE CONTENT: Displays the user's available documents. #}
+{% block content %}
+
+<!-- PAGE HEADING: Shows the page title and new document button. -->
+<div class="page-heading">
+
+    <div>
+        <!-- SECTION LABEL: Identifies the user's workspace. -->
+        <p class="eyebrow">YOUR WORKSPACE</p>
+
+        <!-- PAGE TITLE. -->
+        <h1>My Documents</h1>
+        <p style="color: red; font-size: 20px;">
+         DELETE BUTTON TEST
+        </p>
+
+        <!-- DESCRIPTION: Explains which documents appear on this page. -->
+        <p class="muted">Documents you own or that have been shared with you.</p>
+    </div>
+
+    <!-- NEW DOCUMENT BUTTON: Opens the document creation page. -->
+    <a class="primary" href="{{ url_for('create_document') }}">＋ New document</a>
+
+</div>
+
+<!-- DOCUMENT PANEL: Contains the list of available documents. -->
+<section class="panel">
+
+    {# Check whether the user has any available documents. #}
+    {% if docs %}
+
+    <!-- TABLE WRAPPER: Keeps the document table inside its responsive container. -->
+    <div class="table-wrap">
+
+        <table>
+
+            <!-- TABLE HEADER: Defines the information displayed for each document. -->
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Your role</th>
+                    <th>Created</th>
+                    <th style="text-align: left;">ACTIONS</th>
+                </tr>
+            </thead>
+
+            <!-- TABLE BODY: Displays each document available to the user. -->
+            <tbody>
+
+                {# Loop through all documents passed from the Flask route. #}
+                {% for d in docs %}
+
+                <tr>
+
+                    <!-- DOCUMENT TITLE: Displays the document name in bold. -->
+                    <td>
+                        <strong>{{ d.title }}</strong>
+                    </td>
+
+                    <!-- USER ROLE: Displays the user's permission for this document. -->
+                    <td>
+                        <span class="role">{{ d.role }}</span>
+                    </td>
+
+                    <!-- CREATION DATE: Displays when the document was created. -->
+                    <td>{{ d.created_display }}</td>
+
+                    <!-- OPEN ACTION: Opens the selected document using its ID. -->
+                   <!-- DOCUMENT ACTIONS: Open the document or delete it if the user is its Owner. -->
+                     <!-- ACTIONS: Open and delete document. -->
+<td style="white-space: nowrap;">
+
+    <a href="{{ url_for('open_document', document_id=d.id) }}">
+        Open →
+    </a>
+
+    <form method="POST"
+          action="{{ url_for('delete_document', document_id=d.id) }}"
+          onsubmit="return confirm('Are you sure you want to delete this document?');"
+          style="display: inline; margin: 0 0 0 15px;">
+
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+        <button type="submit" class="delete-btn">
+            Delete
+        </button>
+
+    </form>
+
+</td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+        </table>
+
+    </div>
+
+    {# If no documents are available, display this message instead of the table. #}
+    {% else %}
+
+    <p class="muted">No documents are available in your account.</p>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

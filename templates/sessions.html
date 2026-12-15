@@ -1,0 +1,101 @@
+{# SESSION MANAGEMENT PAGE:
+   Displays the signed-in user's sessions, their status and timestamps.
+#}
+
+{# Use the shared layout from base.html. #}
+{% extends "base.html" %}
+
+{# Set the browser tab title. #}
+{% block title %}Sessions · SyncGuard{% endblock %}
+
+{# MAIN PAGE CONTENT: Displays the session management page. #}
+{% block content %}
+
+<!-- PAGE HEADING: Introduces session management and provides a search link. -->
+<div class="page-heading">
+
+    <div>
+        <!-- SECTION LABEL: Identifies the account security section. -->
+        <p class="eyebrow">ACCOUNT SECURITY</p>
+
+        <!-- PAGE TITLE. -->
+        <h1>Session Management</h1>
+
+        <!-- DESCRIPTION: Explains the session information displayed below. -->
+        <p class="muted">View session IDs, status, creation time, last activity and expiry.</p>
+    </div>
+
+    <!-- SEARCH BUTTON: Opens the page for searching a session by its ID. -->
+    <a class="secondary" href="{{ url_for('search_session') }}">Search by ID</a>
+
+</div>
+
+
+<!-- SESSION PANEL: Displays all sessions belonging to the signed-in user. -->
+<section class="panel">
+
+    <!-- TABLE WRAPPER: Keeps the session table inside its responsive container. -->
+    <div class="table-wrap">
+
+        <table>
+
+            <!-- TABLE HEADER: Defines the session information columns. -->
+            <thead>
+                <tr>
+                    <th>Session ID</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Last active</th>
+                    <th>Expires</th>
+                </tr>
+            </thead>
+
+            <!-- TABLE BODY: Displays the details of each user session. -->
+            <tbody>
+
+                {# Loop through all sessions passed from the Flask route. #}
+                {% for s in sessions %}
+
+                <tr>
+
+                    <!-- SESSION ID: Displays the unique identifier of the session. -->
+                    <td>
+                        <code>{{ s.session_id }}</code>
+                    </td>
+
+                    <!-- SESSION STATUS:
+                         Displays the current status.
+                         The lower and replace filters format the status for its CSS class.
+                    -->
+                    <td>
+                        <span class="status-pill {{ s.status|lower|replace(' ','-') }}">
+                            {{ s.status }}
+                        </span>
+                    </td>
+
+                    <!-- CREATED TIME: Displays when the session was created. -->
+                    <td>{{ s.created_at }}</td>
+
+                    <!-- LAST ACTIVE TIME: Displays the most recent recorded activity. -->
+                    <td>{{ s.last_seen }}</td>
+
+                    <!-- EXPIRY TIME: Displays when the session will expire. -->
+                    <td>{{ s.expires_at }}</td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+        </table>
+
+    </div>
+
+    <!-- SESSION SETTINGS: Displays the idle timeout and timezone information. -->
+    <p class="muted">
+        Idle timeout: {{ timeout }} minutes. Times are shown in UTC.
+    </p>
+
+</section>
+
+{% endblock %}

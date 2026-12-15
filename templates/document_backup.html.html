@@ -1,0 +1,351 @@
+{# DOCUMENT EDITOR PAGE: Main collaboration screen. Toolbar 1 contains sharing, active-user presence and chat. Toolbar 2 contains Quill formatting controls. The editor/chat/presence JavaScript is near the bottom of this file. #}
+{% extends "base.html" %}
+{% block title %}{{ doc.title }} · SyncGuard{% endblock %}
+{% block head %}
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/quill-table-better@1/dist/quill-table-better.css" rel="stylesheet">
+{% endblock %}
+{% block content %}
+
+{# PAGE HEADER: Title, selected template, creator and last-editor metadata. #}
+<div class="document-heading">
+  <div>
+    <p class="eyebrow">DOCUMENT WORKSPACE · {{ role|upper }}</p>
+    <h1>{{ doc.title }}</h1>
+    
+    <p class="document-meta">
+      Created by <strong>{{ meta.creator }}</strong>
+      <span>·</span>
+      
+      {% if meta.last_editor %}Last edited by <strong>{{ meta.last_editor }}</strong>{% else %}Not edited yet{% endif %}
+      {% if meta.last_edited_at %}<span>·</span>
+      <span title="{{ meta.last_edited_at }}">{{ meta.last_edited_at[:16].replace('T',' ') }} UTC</span>{% endif %}
+    </p>
+  </div>
+  <a class="secondary" href="{{ url_for('document_activity',document_id=doc.id) }}">Activity</a>
+</div>
+
+{# COLLABORATION TOOLBAR: Share permissions, online avatars and member chat. #}
+<!-- TOOLBAR 1: Collaboration controls. Edit these labels directly to customize the wording. -->
+<section class="collab-toolbar" aria-label="Collaboration toolbar">
+  <details class="toolbar-dropdown">
+    <summary class="toolbar-button share-button"><span aria-hidden="true">↗</span> Share</summary>
+    <div class="toolbar-dropdown-panel share-panel">
+      <h3>Share this document</h3>
+      <p class="muted">Only registered SyncGuard members can be added.</p>
+      {% if role == 'Owner' %}
+      <form method="post" action="{{ url_for('share_document',document_id=doc.id) }}" class="share-form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <label for="share-email">Member email</label>
+        <input id="share-email" type="email" name="email" placeholder="name@example.com" required>
+        <label for="share-role">Permission</label>
+        <select id="share-role" name="role"><option>Editor</option><option>Viewer</option></select>
+        <button class="primary full">Share document</button>
+      </form>
+      {% else %}
+      <p class="read-only-note">Only the document owner can change sharing permissions.</p>
+      {% endif %}
+      <h4>Document members</h4>
+      <div class="share-member-list">
+        {% for member in members %}
+        <div class="share-member"><span class="mini-avatar">{{ member.name[:1]|upper }}</span><span class="member-name">{{ member.name }}<small>{{ member.email }}</small></span><span class="role">{{ member.role }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+  </details>
+
+  <div class="toolbar-presence">
+    <span class="toolbar-caption"></span>
+    <div id="presence-avatars" class="presence-avatars" aria-live="polite">
+      <span class="presence-loading">Connecting…</span>
+    </div>
+    <span id="presence-count" class="presence-count">0 online</span>
+  </div>
+
+  <button type="button" class="toolbar-button chat-toggle" id="chat-toggle" aria-expanded="false" aria-controls="chat-panel"><span aria-hidden="true">▤</span> Chat <span id="chat-unread" class="chat-unread" hidden>•</span></button>
+</section>
+
+{# FORMATTING TOOLBAR: Quill formatting buttons; add/remove controls in this toolbar div. #}
+<!-- TOOLBAR 2: Document formatting. Add/remove Quill controls here as needed. -->
+{% if role in ['Owner','Editor'] %}
+<section class="editor-toolbar-wrap">
+  <div class="editor-toolbar-label">Document formatting</div>
+  <form method="post" action="{{ url_for('save_document',document_id=doc.id) }}" id="editor-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="content" id="content-input">
+    <div id="format-toolbar" class="format-toolbar">
+
+  <!-- FONT FAMILY AND SIZE -->
+  <span class="ql-formats">
+    <select class="ql-font">
+      <option value="arial" selected>Arial</option>
+      <option value="times-new-roman">Times New Roman</option>
+      <option value="georgia">Georgia</option>
+      <option value="courier-new">Courier New</option>
+      <option value="verdana">Verdana</option>
+      <option value="tahoma">Tahoma</option>
+      <option value="trebuchet-ms">Trebuchet MS</option>
+      <option value="garamond">Garamond</option>
+    </select>
+
+    <select class="ql-size">
+      <option value="10px">10</option>
+      <option value="12px">12</option>
+      <option value="14px">14</option>
+      <option value="16px" selected>16</option>
+      <option value="18px">18</option>
+      <option value="20px">20</option>
+      <option value="24px">24</option>
+      <option value="28px">28</option>
+      <option value="32px">32</option>
+      <option value="36px">36</option>
+      <option value="48px">48</option>
+    </select>
+  </span>
+
+  <!-- TEXT STYLES -->
+  <span class="ql-formats">
+    <button class="ql-bold" title="Bold"></button>
+    <button class="ql-italic" title="Italic"></button>
+    <button class="ql-underline" title="Underline"></button>
+    <button class="ql-strike" title="Strikethrough"></button>
+  </span>
+
+  <!-- TEXT AND BACKGROUND COLORS -->
+  <span class="ql-formats">
+    <select class="ql-color"></select>
+    <select class="ql-background"></select>
+  </span>
+
+  <!-- HEADINGS -->
+  <span class="ql-formats">
+    <select class="ql-header">
+      <option selected></option>
+      <option value="1"></option>
+      <option value="2"></option>
+      <option value="3"></option>
+    </select>
+  </span>
+
+  <!-- LISTS -->
+  <span class="ql-formats">
+    <button class="ql-list" value="ordered" title="Numbered list"></button>
+    <button class="ql-list" value="bullet" title="Bulleted list"></button>
+  </span>
+
+  <!-- TEXT ALIGNMENT -->
+  <span class="ql-formats">
+    <button class="ql-align" value="" title="Align left"></button>
+    <button class="ql-align" value="center" title="Align center"></button>
+    <button class="ql-align" value="right" title="Align right"></button>
+    <button class="ql-align" value="justify" title="Justify"></button>
+  </span>
+
+  <!-- INSERT OPTIONS -->
+  <span class="ql-formats">
+  <button class="ql-link" title="Insert link"></button>
+  <button class="ql-image" title="Insert image"></button>
+  <button class="ql-blockquote" title="Quote"></button>
+  <button class="ql-table-better" title="Insert table"></button>
+  <button class="ql-clean" title="Clear formatting"></button>
+</span>
+
+</div>
+    <div id="editor" class="editor-area"></div>
+    <div class="editor-actions"><button class="primary">Save document</button><span class="muted">Your changes are saved when you press Save.</span></div>
+  </form>
+</section>
+{% else %}
+<section class="panel read-only-editor"><div class="read-only-note">You have Viewer access. You can read this document but cannot edit it.</div><article class="document-content">{{ doc.content|safe }}</article></section>
+{% endif %}
+
+<!-- Chat drawer: messages are visible to members of this document only. -->
+<aside id="chat-panel" class="chat-panel" aria-label="Document member chat" hidden>
+  <div class="chat-header"><div><strong>Document chat</strong><small>Messages for document members</small></div><button type="button" id="chat-close" class="icon-button" aria-label="Close chat">×</button></div>
+  <div id="chat-messages" class="chat-messages" aria-live="polite"><p class="muted chat-empty">Loading messages…</p></div>
+  <form id="chat-form" class="chat-compose">
+    <input type="hidden" id="chat-csrf" value="{{ csrf_token() }}">
+    <input id="chat-input" name="message" maxlength="2000" placeholder="Write a message…" autocomplete="off" required>
+    <button class="primary" type="submit">Send</button>
+  </form>
+  <p id="chat-error" class="chat-error" role="alert"></p>
+</aside>
+{% endblock %}
+
+{# CLIENT-SIDE BEHAVIOUR: presence polling, chat polling, editor setup and save handling. #}
+{% block scripts %}
+{% if role in ['Owner','Editor'] %}
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/quill-table-better@1/dist/quill-table-better.js"></script>
+{% endif %}
+<script id="document-config" type="application/json">
+{
+  "documentId": {{ doc.id|tojson }},
+  "presenceUrl": {{ url_for('document_presence_ping',document_id=doc.id)|tojson }},
+  "messagesUrl": {{ url_for('document_chat_messages',document_id=doc.id)|tojson }},
+  "sendUrl": {{ url_for('document_chat_send',document_id=doc.id)|tojson }},
+  "csrf": {{ csrf_token()|tojson }},
+  "currentUserName": {{ user.name|tojson }},
+  "existingContent": {{ doc.content|tojson }}
+}
+</script>
+<script>
+(() => {
+  const documentConfig = JSON.parse(document.getElementById('document-config').textContent);
+  const documentId = documentConfig.documentId;
+  const presenceUrl = documentConfig.presenceUrl;
+  const messagesUrl = documentConfig.messagesUrl;
+  const sendUrl = documentConfig.sendUrl;
+  const csrf = documentConfig.csrf;
+  const currentUserName = documentConfig.currentUserName;
+  const avatarColors = ['#dceaff','#e8defe','#dff3e7','#ffe9d8','#fce1ec','#e2eff1'];
+
+  // Presence: each signed-in browser tab sends a lightweight heartbeat.
+  const avatars = document.getElementById('presence-avatars');
+  const count = document.getElementById('presence-count');
+  async function refreshPresence() {
+    try {
+      const body = new URLSearchParams({_csrf: csrf});
+      const response = await fetch(presenceUrl, {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,credentials:'same-origin'});
+      if (!response.ok) return;
+      const data = await response.json();
+      avatars.replaceChildren();
+      data.users.forEach((person,index) => {
+        const avatar = document.createElement('span');
+        avatar.className = 'presence-avatar';
+        avatar.textContent = (person.name || '?').trim().charAt(0).toUpperCase();
+        avatar.title = `${person.name} · ${person.role}`;
+        avatar.setAttribute('aria-label', `${person.name}, ${person.role}`);
+        avatar.style.background = avatarColors[index % avatarColors.length];
+        avatars.appendChild(avatar);
+      });
+      if (!data.users.length) {
+        const empty = document.createElement('span'); empty.className='presence-loading'; empty.textContent='Just you?'; avatars.appendChild(empty);
+      }
+      count.textContent = `${data.users.length} online`;
+    } catch (error) { count.textContent = 'Presence unavailable'; }
+  }
+  refreshPresence();
+  const presenceTimer = setInterval(refreshPresence, 15000);
+  window.addEventListener('beforeunload', () => { clearInterval(presenceTimer); clearInterval(chatPollTimer); });
+
+  // Chat: messages are fetched incrementally and rendered as text (not HTML).
+  const panel = document.getElementById('chat-panel');
+  const toggle = document.getElementById('chat-toggle');
+  const close = document.getElementById('chat-close');
+  const list = document.getElementById('chat-messages');
+  const form = document.getElementById('chat-form');
+  const input = document.getElementById('chat-input');
+  const error = document.getElementById('chat-error');
+  const unread = document.getElementById('chat-unread');
+  let lastMessageId = 0;
+  let chatIsOpen = false;
+  let chatPollTimer = null;
+
+  function setChatOpen(open) {
+    chatIsOpen = open;
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) { unread.hidden = true; input.focus(); loadMessages(); }
+  }
+  toggle.addEventListener('click', () => setChatOpen(!chatIsOpen));
+  close.addEventListener('click', () => setChatOpen(false));
+
+  async function loadMessages() {
+    try {
+      const response = await fetch(`${messagesUrl}?after=${lastMessageId}`, {credentials:'same-origin'});
+      if (!response.ok) return;
+      const data = await response.json();
+      data.messages.forEach(message => {
+        const item = document.createElement('article'); item.className='chat-message';
+        const heading = document.createElement('div'); heading.className='chat-message-heading';
+        const name = document.createElement('strong'); name.textContent=message.name;
+        const time = document.createElement('time'); time.textContent=new Date(message.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+        heading.append(name,time);
+        const text = document.createElement('p'); text.textContent=message.message;
+        item.append(heading,text); list.appendChild(item);
+        lastMessageId = Math.max(lastMessageId, Number(message.id));
+        if (!chatIsOpen && message.name !== currentUserName) unread.hidden=false;
+      });
+      if (list.querySelector('.chat-empty')) list.querySelector('.chat-empty').remove();
+      if (data.messages.length) list.scrollTop=list.scrollHeight;
+      else if (lastMessageId === 0) {
+        const empty = list.querySelector('.chat-empty');
+        if (empty) empty.textContent = 'No messages yet. Start the conversation.';
+      }
+    } catch (e) { /* A temporary network interruption is retried on the next poll. */ }
+  }
+  form.addEventListener('submit', async event => {
+    event.preventDefault(); error.textContent='';
+    const message=input.value.trim(); if (!message) return;
+    const body=new URLSearchParams({_csrf:csrf,message});
+    try {
+      const response=await fetch(sendUrl,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,credentials:'same-origin'});
+      const data=await response.json();
+      if (!response.ok) { error.textContent=data.error || 'Message could not be sent.'; return; }
+      input.value=''; await loadMessages();
+    } catch(e) { error.textContent='Could not connect. Please try again.'; }
+  });
+  chatPollTimer=setInterval(loadMessages,2500);
+  loadMessages();
+})();
+</script>
+{% if role in ['Owner','Editor'] %}
+<script>
+(() => {
+  const Font = Quill.import('formats/font');
+  Font.whitelist = [
+    'arial',
+    'times-new-roman',
+    'georgia',
+    'courier-new',
+    'verdana',
+    'tahoma',
+    'trebuchet-ms',
+    'garamond'
+  ];
+  Quill.register(Font, true);
+
+  const Size = Quill.import('attributors/style/size');
+  Size.whitelist = [
+    '10px', '12px', '14px', '16px',
+    '18px', '20px', '24px', '28px',
+    '32px', '36px', '48px'
+  ];
+  Quill.register(Size, true);
+
+  Quill.register({
+    'modules/table-better': QuillTableBetter
+  }, true);
+
+  const quill = new Quill('#editor', {
+    theme: 'snow',
+    modules: {
+      toolbar: '#format-toolbar',
+      table: false,
+      'table-better': {
+        language: 'en_US',
+        menus: ['column', 'row', 'merge', 'table', 'cell', 'wrap', 'copy', 'delete'],
+        toolbarTable: true
+      },
+      keyboard: {
+        bindings: QuillTableBetter.keyboardBindings
+      }
+    },
+    placeholder: 'Start writing your document…'
+  });
+
+  const documentConfig = JSON.parse(document.getElementById('document-config').textContent);
+  if (documentConfig.existingContent) {
+    quill.clipboard.dangerouslyPasteHTML(documentConfig.existingContent);
+  }
+
+  document.getElementById('editor-form').addEventListener('submit', function() {
+    const tableModule = quill.getModule('table-better');
+    tableModule.deleteTableTemporary();
+    document.getElementById('content-input').value = quill.root.innerHTML;
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}
